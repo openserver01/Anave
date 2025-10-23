@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>To-Do List Dashboard</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Poppins", sans-serif;
+    }
+    body {
+      background: #f3f3f3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100vh;
+    }
+    .app {
+      background: pink;
+      width: 360px;
+      border-radius: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      margin-top: 30px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 80vh;
+    }
+    header {
+      background: black
+;
+      padding: 15px 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-bottom: 1px solid #ddd;
+    }
+    h1 {
+      font-size: 22px;
+      color: red;
+      text-align: center;
+    }
+    section {
+      flex: 1;
+      overflow-y: auto;
+      display: none;
+      padding: 20px;
+    }
+    section.active {
+      display: block;
+    }
+    .input-section {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 15px;
+    }
+    input[type="text"], input[type="date"] {
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+    input[type="text"] {
+      flex: 1;
+    }
+    button {
+      background: #333;
+      color: white;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: pink;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+    li {
+      background: white;
+      margin-bottom: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    li span {
+      flex: 1;
+    }
+    li.completed span {
+      text-decoration: line-through;
+      color: blue;
+    }
+    input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      accent-color: red;
+    }
+    footer {
+      background: lightgreen;
+      border-top: 1px solid #ddd;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 10px 0;
+    }
+    footer button {
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: blue;
+    }
+    footer button.active {
+      color: red;
+    }
+    .clear-btn {
+      background: green;
+      padding: 6px 10px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .profile-input {
+      margin-top: 10px;
+      display: flex;
+      gap: 10px;
+    }
+    .profile-input input {
+      flex: 1;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1 id="pageTitle">My Tasks</h1>
+    </header>
+
+    <!-- TASKS -->
+    <section id="tasks" class="active">
+      <div class="input-section">
+        <input type="text" id="taskInput" placeholder="Add a new task..." />
+        <input type="date" id="taskDate" />
+        <button onclick="addTask()">＋</button>
+      </div>
+      <ul id="taskList"></ul>
+    </section>
+
+    <!-- CALENDAR -->
+    <section id="calendar">
+      <h2>🗓️ Task Dates</h2>
+      <ul id="calendarList"></ul>
+    </section>
+
+    <!-- PROFILE -->
+    <section id="profile">
+      <h2>👤 My Profile</h2>
+      <p id="userName">Username: <b>Isay</b></p>
+      <div class="profile-input">
+        <input type="text" id="nameInput" placeholder="Enter new username..." />
+        <button onclick="saveUsername()">Save</button>
+      </div>
+    </section>
+
+    <!-- TRASH -->
+    <section id="trash">
+      <h2>🗑️ Deleted Tasks</h2>
+      <button class="clear-btn" onclick="clearTrash()">Clear Trash</button>
+      <ul id="trashList"></ul>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+      <button id="btnHome" class="active" onclick="showSection('tasks', 'My Tasks', this)">🏠</button>
+      <button onclick="showSection('calendar', 'Calendar View', this)">📅</button>
+      <button onclick="showSection('profile', 'My Profile', this)">👤</button>
+      <button onclick="showSection('trash', 'Deleted Tasks', this)">🗑️</button>
+    </footer>
+  </div>
+
+  <script>
+    // ===== STORAGE =====
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+    let deletedTasks = JSON.parse(localStorage.getItem("deleted")) || [];
+
+    // Permanent default username: "Isay"
+    let savedUser = localStorage.getItem("username");
+    if (!savedUser) {
+      savedUser = "Isay";
+      localStorage.setItem("username", "Isay");
+    }
+    document.getElementById("userName").innerHTML = `Username: <b>${savedUser}</b>`;
+
+    const taskList = document.getElementById("taskList");
+    const trashList = document.getElementById("trashList");
+    const calendarList = document.getElementById("calendarList");
+
+    // ===== TASK FUNCTIONS 
+    function renderTasks() {
+      taskList.innerHTML = "";
+      if (tasks.length === 0) {
+        taskList.innerHTML = "<li>No tasks yet.</li>";
+        return;
+      }
+      tasks.forEach((task, index) => {
+        const li = document.createElement("li");
+        if (task.completed) li.classList.add("completed");
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = task.completed;
+        checkbox.onchange = () => toggleComplete(index);
+
+        const span = document.createElement("span");
+        span.textContent = `${task.text} (${task.date})`;
+
+        const delBtn = document.createElement("button");
+        delBtn.textContent = "🗑️";
+        delBtn.onclick = () => deleteTask(index);
+
+        li.appendChild(checkbox);
+        li.appendChild(span);
+        li.appendChild(delBtn);
+        taskList.appendChild(li);
+      });
+    }
+
+    function addTask() {
+      const text = document.getElementById("taskInput").value.trim();
+      const date = document.getElementById("taskDate").value;
+      if (!text || !date) return alert("Please enter a task and date.");
+      tasks.push({ text, date, completed: false });
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+      document.getElementById("taskInput").value = "";
+      document.getElementById("taskDate").value = "";
+      renderTasks();
+    }
+
+    function toggleComplete(index) {
+      tasks[index].completed = !tasks[index].completed;
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+      renderTasks();
+    }
+
+    function deleteTask(index) {
+      const deletedItem = tasks.splice(index, 1)[0];
+      deletedTasks.push(`${deletedItem.text} (${deletedItem.date})`);
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+      localStorage.setItem("deleted", JSON.stringify(deletedTasks));
+      renderTasks();
+    }
+
+    // ===== TRASH =====
+    function updateTrashList() {
+      trashList.innerHTML = "";
+      if (deletedTasks.length === 0) {
+        trashList.innerHTML = "<li>No deleted tasks yet.</li>";
+        return;
+      }
+      deletedTasks.forEach((task) => {
+        const li = document.createElement("li");
+        li.textContent = task;
+        trashList.appendChild(li);
+      });
+    }
+
+    function clearTrash() {
+      deletedTasks = [];
+      localStorage.removeItem("deleted");
+      updateTrashList();
+    }
+
+    // ===== CALENDAR =====
+    function renderCalendar() {
+      calendarList.innerHTML = "";
+      if (tasks.length === 0) {
+        calendarList.innerHTML = "<li>No task dates yet.</li>";
+        return;
+      }
+      tasks.forEach((task) => {
+        const li = document.createElement("li");
+        li.textContent = `${task.text} - ${task.date}`;
+        calendarList.appendChild(li);
+      });
+    }
+
+    // ===== PROFILE =====
+    function saveUsername() {
+      const newName = document.getElementById("nameInput").value.trim();
+      if (!newName) return alert("Enter a username.");
+      localStorage.setItem("username", newName);
+      document.getElementById("userName").innerHTML = `Username: <b>${newName}</b>`;
+      document.getElementById("nameInput").value = "";
+    }
+
+    // ===== NAVIGATION =====
+    function showSection(id, title, btn) {
+      document.querySelectorAll("section").forEach((s) => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      document.getElementById("pageTitle").textContent = title;
+      document.querySelectorAll("footer button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+
+      if (id === "trash") updateTrashList();
+      if (id === "calendar") renderCalendar();
+      if (id === "tasks") renderTasks();
+    }
+
+    // ===== INITIAL LOAD =====
+    renderTasks();
+  </script>
+</body>
+</html>
